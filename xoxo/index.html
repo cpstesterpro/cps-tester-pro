@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0b1e">
-<title>XOXO Online</title>
+<title>4 in a Row Online</title>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
@@ -64,23 +64,22 @@ input.field:focus{border-color:var(--o);box-shadow:0 0 0 4px rgba(0,212,255,.15)
 .status.win{color:#2fe58b;text-shadow:0 0 20px #2fe58b;animation:pop .5s}
 .status.lose{color:var(--x)}
 @keyframes pop{40%{transform:scale(1.25)}}
-.board-wrap{position:relative;padding:14px}
-.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;aspect-ratio:1}
-.cell{border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line);cursor:pointer;position:relative;transition:background .2s,transform .15s;display:grid;place-items:center}
-.cell.can:hover{background:rgba(255,255,255,.09)}
-.cell.can:active{transform:scale(.94)}
-.cell.can:hover::after{content:attr(data-ghost);font-size:56px;font-weight:900;opacity:.15}
-.cell svg{width:68%;height:68%;overflow:visible}
-.cell path,.cell circle{fill:none;stroke-width:14;stroke-linecap:round}
-.cell .xm path{stroke:var(--x);filter:drop-shadow(0 0 8px var(--x));stroke-dasharray:120;stroke-dashoffset:120;animation:draw .25s ease-out forwards}
-.cell .xm path:nth-child(2){animation-delay:.18s}
-.cell .om circle{stroke:var(--o);filter:drop-shadow(0 0 8px var(--o));stroke-dasharray:240;stroke-dashoffset:240;animation:draw .45s ease-out forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-.cell.dim{opacity:.3;transition:opacity .5s}
-.cell.wincell{animation:bounce .6s}
-@keyframes bounce{40%{transform:scale(1.12)}}
-.winline{position:absolute;inset:14px;pointer-events:none;width:calc(100% - 28px);height:calc(100% - 28px)}
-.winline line{stroke:#fff;stroke-width:9;stroke-linecap:round;filter:drop-shadow(0 0 12px #fff);stroke-dasharray:500;stroke-dashoffset:500;animation:draw .5s .2s ease-out forwards}
+.board-wrap{position:relative;padding:10px;background:linear-gradient(160deg,rgba(60,50,160,.55),rgba(25,25,80,.6))}
+.board{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;position:relative}
+.col{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;border-radius:12px;padding:2px;cursor:pointer;transition:background .2s}
+.col.can:hover{background:rgba(255,255,255,.08)}
+.hole{aspect-ratio:1;border-radius:50%;background:rgba(5,6,20,.75);box-shadow:inset 0 3px 8px rgba(0,0,0,.7);position:relative}
+.disc{position:absolute;inset:7%;border-radius:50%;animation:drop var(--t,.4s) cubic-bezier(.45,0,.8,1.2) both;z-index:2}
+.disc.X{background:radial-gradient(circle at 35% 30%,#ff8fab,var(--x) 55%,#b0103f);box-shadow:0 0 14px -2px var(--x)}
+.disc.O{background:radial-gradient(circle at 35% 30%,#9cf0ff,var(--o) 55%,#0080a8);box-shadow:0 0 14px -2px var(--o)}
+@keyframes drop{from{transform:translateY(calc(var(--d) * -118%))}}
+.disc.win{animation:winp .8s ease-in-out infinite alternate;box-shadow:0 0 0 3px #fff,0 0 22px #fff}
+@keyframes winp{to{transform:scale(.82)}}
+.board.done .disc:not(.win){opacity:.35;transition:opacity .5s}
+.arrows{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0 10px -6px;height:22px}
+.arrows span{display:grid;place-items:center;opacity:0;transition:opacity .15s;font-size:15px}
+.arrows span.on{opacity:1;animation:bob .7s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(4px)}}
 .actions{display:flex;gap:10px}
 .actions .btn{flex:1}
 .hidden{display:none!important}
@@ -114,14 +113,14 @@ input.field:focus{border-color:var(--o);box-shadow:0 0 0 4px rgba(0,212,255,.15)
 
 <div class="app">
   <header>
-    <div class="logo"><span class="x">X</span>O<span class="o">X</span>O</div>
+    <div class="logo"><span class="x">4</span> in a <span class="o">Row</span></div>
     <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">Offline</span></div>
   </header>
 
   <!-- HOME -->
   <section class="screen" id="sHome">
     <div class="glass hero">
-      <div class="mini"><span class="x">X</span><span class="o">O</span><span class="x">X</span></div>
+      <div class="mini"><span class="x">●</span><span class="o">●</span><span class="x">●</span><span class="o">●</span></div>
       <h2 id="homeTitle">Play with a friend online</h2>
       <p id="homeSub">Create a game and send the link. No sign-up needed.</p>
       <input class="field" id="nameIn" placeholder="Your name" maxlength="16">
@@ -146,14 +145,14 @@ input.field:focus{border-color:var(--o);box-shadow:0 0 0 4px rgba(0,212,255,.15)
   <!-- GAME -->
   <section class="screen" id="sGame">
     <div class="players">
-      <div class="glass pc X" id="pX"><div class="av">X</div><div class="info"><div class="nm" id="nX">—</div><div class="sc" id="scX">0</div></div></div>
+      <div class="glass pc X" id="pX"><div class="av">●</div><div class="info"><div class="nm" id="nX">—</div><div class="sc" id="scX">0</div></div></div>
       <div class="vs">VS<b id="draws">0</b>draws</div>
-      <div class="glass pc O right" id="pO"><div class="av">O</div><div class="info"><div class="nm" id="nO">—</div><div class="sc" id="scO">0</div></div></div>
+      <div class="glass pc O right" id="pO"><div class="av">●</div><div class="info"><div class="nm" id="nO">—</div><div class="sc" id="scO">0</div></div></div>
     </div>
     <div class="status" id="status"></div>
+    <div class="arrows" id="arrows"></div>
     <div class="glass board-wrap">
       <div class="board" id="board"></div>
-      <svg class="winline" id="winline" viewBox="0 0 300 300"></svg>
     </div>
     <div class="actions hidden" id="actions"><button class="btn" id="againBtn">Rematch ↻</button></div>
     <div class="glass chat">
@@ -169,10 +168,8 @@ input.field:focus{border-color:var(--o);box-shadow:0 0 0 4px rgba(0,212,255,.15)
 
 <script>
 const $=id=>document.getElementById(id);
-const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-const XSVG='<svg class="xm" viewBox="0 0 100 100"><path d="M15 15 L85 85"/><path d="M85 15 L15 85"/></svg>';
-const OSVG='<svg class="om" viewBox="0 0 100 100"><circle cx="50" cy="50" r="36"/></svg>';
-let peer,conn,me,board=Array(9).fill(''),turn='X',starter='X',over=false;
+const W=7,H=6;
+let peer,conn,me,board=Array(W*H).fill(''),turn='X',starter='X',over=false,last=-1;
 let names={X:'Player X',O:'Player O'},score={X:0,O:0,d:0};
 const room=new URLSearchParams(location.search).get('room');
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -183,19 +180,35 @@ function conn_(state,txt){$('dot').className='dot '+state;$('connTxt').textConte
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2200);}
 function buzz(ms){navigator.vibrate&&navigator.vibrate(ms);}
 
-// board
-for(let i=0;i<9;i++){const c=document.createElement('div');c.className='cell';c.onclick=()=>tryMove(i);$('board').appendChild(c);}
-const cells=[...$('board').children];
-
-function winner(){for(const l of LINES){const[a,b,c]=l;if(board[a]&&board[a]===board[b]&&board[a]===board[c])return l;}return null;}
+// board: 7 columns, each with 6 holes (row 0 = top)
+const holes=[],cols=[],arrows=[];
+for(let c=0;c<W;c++){
+  const col=document.createElement('div');col.className='col';col.onclick=()=>tryMove(c);
+  col.onmouseenter=()=>arrows.forEach((a,i)=>a.classList.toggle('on',i===c&&col.classList.contains('can')));
+  col.onmouseleave=()=>arrows[c].classList.remove('on');
+  for(let r=0;r<H;r++){const h=document.createElement('div');h.className='hole';col.appendChild(h);holes[r*W+c]=h;}
+  $('board').appendChild(col);cols.push(col);
+  const a=document.createElement('span');$('arrows').appendChild(a);arrows.push(a);
+}
+function dropRow(c){for(let r=H-1;r>=0;r--)if(!board[r*W+c])return r;return -1;}
+function winner(){
+  if(last<0)return null;const s=board[last],r0=Math.floor(last/W),c0=last%W;
+  for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){
+    const line=[last];
+    for(const k of[1,-1]){let r=r0+dr*k,c=c0+dc*k;while(r>=0&&r<H&&c>=0&&c<W&&board[r*W+c]===s){line.push(r*W+c);r+=dr*k;c+=dc*k;}}
+    if(line.length>=4)return line;
+  }
+  return null;
+}
 function render(){
   const myTurn=!over&&turn===me&&conn;
-  cells.forEach((c,i)=>{
-    const want=board[i];
-    if(c.dataset.v!==want){c.dataset.v=want;c.innerHTML=want==='X'?XSVG:want==='O'?OSVG:'';}
-    c.classList.toggle('can',!!myTurn&&!want);
-    c.dataset.ghost=me||'';
+  holes.forEach((h,i)=>{
+    const want=board[i],d=h.firstChild;
+    if(want&&!d){const e=document.createElement('div');const r=Math.floor(i/W);e.className='disc '+want;e.style.setProperty('--d',r+1);e.style.setProperty('--t',(.25+r*.06)+'s');h.appendChild(e);}
+    else if(!want&&d)d.remove();
   });
+  cols.forEach((col,c)=>col.classList.toggle('can',!!myTurn&&dropRow(c)>=0));
+  arrows.forEach(a=>{a.textContent='●';a.style.color=me==='X'?'var(--x)':'var(--o)';if(!myTurn)a.classList.remove('on');});
   $('pX').classList.toggle('active',!over&&turn==='X');
   $('pO').classList.toggle('active',!over&&turn==='O');
   $('nX').textContent=names.X+(me==='X'?' (you)':'');$('nO').textContent=names.O+(me==='O'?' (you)':'');
@@ -206,21 +219,19 @@ function check(){
   const w=winner();
   if(w){
     over=true;const s=board[w[0]];score[s]++;
-    cells.forEach((c,i)=>{c.classList.toggle('dim',!w.includes(i));c.classList.toggle('wincell',w.includes(i));});
-    const p=i=>[50+(i%3)*100,50+Math.floor(i/3)*100];const[a,b]=[p(w[0]),p(w[2])];
-    const dx=(b[0]-a[0])*.18,dy=(b[1]-a[1])*.18;
-    $('winline').innerHTML=`<line x1="${a[0]-dx}" y1="${a[1]-dy}" x2="${b[0]+dx}" y2="${b[1]+dy}"/>`;
+    render();$('board').classList.add('done');
+    setTimeout(()=>w.forEach(i=>holes[i].firstChild?.classList.add('win')),450);
     if(s===me){setStatus('🏆 You win!','win');confetti();buzz([60,40,120]);}else{setStatus(names[s]+' wins 😤','lose');buzz(200);}
   }else if(board.every(x=>x)){over=true;score.d++;setStatus("🤝 It's a draw");}
   else setStatus(turn===me?'Your turn':names[turn]+'’s turn…');
   if(over)$('actions').classList.remove('hidden');
   render();
 }
-function apply(i,sym){if(over||board[i]||sym!==turn)return false;board[i]=sym;turn=sym==='X'?'O':'X';check();return true;}
-function tryMove(i){if(!conn||turn!==me||over)return;if(apply(i,me)){conn.send({t:'move',i});buzz(15);}}
+function apply(c,sym){if(over||sym!==turn)return false;const r=dropRow(c);if(r<0)return false;last=r*W+c;board[last]=sym;turn=sym==='X'?'O':'X';check();return true;}
+function tryMove(c){if(!conn||turn!==me||over)return;if(apply(c,me)){conn.send({t:'move',c});buzz(15);arrows[c].classList.remove('on');}}
 function newRound(){
-  starter=starter==='X'?'O':'X';board=Array(9).fill('');turn=starter;over=false;
-  cells.forEach(c=>c.classList.remove('dim','wincell'));$('winline').innerHTML='';
+  starter=starter==='X'?'O':'X';board=Array(W*H).fill('');turn=starter;over=false;last=-1;
+  $('board').classList.remove('done');
   $('actions').classList.add('hidden');check();
 }
 $('againBtn').onclick=()=>{if(!conn)return;conn.send({t:'again'});newRound();toast('New round — '+names[turn]+' starts');};
@@ -254,7 +265,7 @@ function hookConn(c){
   conn.on('data',d=>{
     if(!d||typeof d!=='object')return;
     const opp=me==='X'?'O':'X';
-    if(d.t==='move'&&Number.isInteger(d.i)&&d.i>=0&&d.i<9){if(apply(d.i,opp))buzz(25);}
+    if(d.t==='move'&&Number.isInteger(d.c)&&d.c>=0&&d.c<W){if(apply(d.c,opp))buzz(25);}
     else if(d.t==='again'&&over){newRound();toast('Rematch! '+names[turn]+' starts');}
     else if(d.t==='hello'&&typeof d.name==='string'){names[opp]=d.name.slice(0,16)||names[opp];toast(names[opp]+' joined 🎮');render();check();}
     else if(d.t==='chat'&&typeof d.v==='string'){addMsg(d.v.slice(0,300),'them');$('typing').classList.remove('on');buzz(20);}
@@ -281,7 +292,7 @@ if(room){
       const link=location.origin+location.pathname+'?room='+r;
       $('codeTxt').textContent=r.toUpperCase();conn_('wait','Waiting');show('sWait');
       $('copyBtn').onclick=()=>{navigator.clipboard?.writeText(link);toast('Link copied ✅');};
-      $('waBtn').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('Play XOXO with me 🎮 '+link),'_blank');
+      $('waBtn').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('Play 4 in a Row with me 🎮 '+link),'_blank');
     });
     peer.on('connection',c=>{if(conn){c.close();return;}hookConn(c);});
     peer.on('error',e=>{conn_('','Error');$('goBtn').disabled=false;$('goBtn').textContent='Create game';toast('Error: '+e.type);});
