@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XOXO Online</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;background:#0f1020;color:#eee;min-height:100vh;display:flex;justify-content:center;padding:16px}
+  .app{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
+  h1{text-align:center;font-size:30px;letter-spacing:2px}
+  h1 .x{color:#ff4d6d}h1 .o{color:#4dd2ff}
+  .card{background:#1b1d36;border-radius:14px;padding:14px}
+  button{font:inherit;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:#5b5ff5;color:#fff;font-weight:600}
+  button:disabled{opacity:.4;cursor:default}
+  .status{text-align:center;font-size:18px;font-weight:600;min-height:24px}
+  .score{display:flex;justify-content:space-around;font-size:15px;opacity:.85}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;aspect-ratio:1}
+  .cell{background:#262950;border-radius:12px;font-size:64px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:background .15s}
+  .cell:hover{background:#30346a}
+  .cell.X{color:#ff4d6d}.cell.O{color:#4dd2ff}
+  .cell.win{background:#3d7a3d}
+  .link{display:flex;gap:8px}
+  .link input{flex:1;min-width:0;background:#262950;border:0;color:#fff;border-radius:10px;padding:10px;font-size:13px}
+  .chat{display:flex;flex-direction:column;gap:8px}
+  .msgs{height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px}
+  .m{max-width:80%;padding:7px 11px;border-radius:12px;font-size:15px;word-wrap:break-word}
+  .m.me{align-self:flex-end;background:#5b5ff5}
+  .m.them{align-self:flex-start;background:#33365e}
+  .m.sys{align-self:center;background:none;opacity:.6;font-size:13px}
+  .send{display:flex;gap:8px}
+  .send input{flex:1;min-width:0;background:#262950;border:0;color:#fff;border-radius:10px;padding:10px;font-size:15px}
+  .hide{display:none}
+  .center{text-align:center}
+  .small{font-size:13px;opacity:.7;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1><span class="x">X</span>O<span class="o">X</span>O</h1>
+
+  <div class="card center" id="lobby">
+    <button id="createBtn">Create game</button>
+    <div class="small">Then send the link to your friend</div>
+  </div>
+
+  <div class="card hide" id="shareBox">
+    <div style="margin-bottom:8px">Send this link to your friend:</div>
+    <div class="link"><input id="shareLink" readonly><button id="copyBtn">Copy</button></div>
+  </div>
+
+  <div class="status" id="status">Connecting…</div>
+  <div class="score hide" id="score"><span>You (<b id="meSym"></b>): <b id="sMe">0</b></span><span>Draws: <b id="sD">0</b></span><span>Friend: <b id="sThem">0</b></span></div>
+
+  <div class="board hide" id="board"></div>
+  <button id="againBtn" class="hide">Play again</button>
+
+  <div class="card chat hide" id="chat">
+    <div class="msgs" id="msgs"></div>
+    <div class="send"><input id="chatIn" placeholder="Type a message…" maxlength="300"><button id="sendBtn">Send</button></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let peer, conn, me, board=Array(9).fill(''), turn='X', starter='X', over=false;
+let score={me:0,them:0,d:0};
+const params=new URLSearchParams(location.search);
+const room=params.get('room');
+
+// build board
+for(let i=0;i<9;i++){const c=document.createElement('div');c.className='cell';c.onclick=()=>tryMove(i);$('board').appendChild(c);}
+
+function render(win){
+  [...$('board').children].forEach((c,i)=>{c.textContent=board[i];c.className='cell '+board[i]+(win&&win.includes(i)?' win':'');});
+}
+function setStatus(t){$('status').textContent=t;}
+function winner(){for(const l of LINES){const[a,b,c]=l;if(board[a]&&board[a]===board[b]&&board[a]===board[c])return l;}return null;}
+
+function updateTurn(){
+  const w=winner();
+  if(w){over=true;const s=board[w[0]];if(s===me){score.me++;setStatus('🎉 You win!');}else{score.them++;setStatus('Friend wins!');}
+  }else if(board.every(x=>x)){over=true;score.d++;setStatus("It's a draw");}
+  else setStatus(turn===me?'Your turn ('+me+')':"Friend's turn…");
+  render(w);
+  if(over){$('againBtn').classList.remove('hide');$('sMe').textContent=score.me;$('sThem').textContent=score.them;$('sD').textContent=score.d;}
+}
+function apply(i,sym){
+  if(over||board[i]||sym!==turn)return false;
+  board[i]=sym;turn=sym==='X'?'O':'X';updateTurn();return true;
+}
+function tryMove(i){
+  if(!conn||turn!==me)return;
+  if(apply(i,me))conn.send({t:'move',i});
+}
+function newRound(){
+  starter=starter==='X'?'O':'X';
+  board=Array(9).fill('');turn=starter;over=false;
+  $('againBtn').classList.add('hide');updateTurn();
+}
+$('againBtn').onclick=()=>{if(!conn)return;conn.send({t:'again'});newRound();};
+
+function addMsg(text,who){const d=document.createElement('div');d.className='m '+who;d.textContent=text;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;}
+function sendChat(){const v=$('chatIn').value.trim();if(!v||!conn)return;conn.send({t:'chat',v});addMsg(v,'me');$('chatIn').value='';}
+$('sendBtn').onclick=sendChat;
+$('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+
+function hookConn(c){
+  conn=c;
+  conn.on('open',()=>{
+    $('shareBox').classList.add('hide');$('lobby').classList.add('hide');
+    ['board','chat','score'].forEach(x=>$(x).classList.remove('hide'));
+    $('meSym').textContent=me;
+    addMsg('Friend connected — say hi!','sys');
+    updateTurn();
+  });
+  conn.on('data',d=>{
+    if(!d||typeof d!=='object')return;
+    if(d.t==='move'&&Number.isInteger(d.i)&&d.i>=0&&d.i<9)apply(d.i,me==='X'?'O':'X');
+    else if(d.t==='again'&&over)newRound();
+    else if(d.t==='chat'&&typeof d.v==='string')addMsg(d.v.slice(0,300),'them');
+  });
+  conn.on('close',()=>{setStatus('Friend left the game');addMsg('Friend disconnected','sys');conn=null;});
+}
+
+const code=()=>Math.random().toString(36).slice(2,8);
+
+if(room){
+  // guest
+  $('lobby').classList.add('hide');me='O';
+  setStatus('Joining game…');
+  peer=new Peer();
+  peer.on('open',()=>hookConn(peer.connect('xoxo-tt-'+room,{reliable:true})));
+  peer.on('error',e=>setStatus(e.type==='peer-unavailable'?'Game not found — ask your friend for a new link':'Connection error: '+e.type));
+}else{
+  setStatus('');
+  $('createBtn').onclick=()=>{
+    $('createBtn').disabled=true;setStatus('Creating game…');me='X';
+    const r=code();
+    peer=new Peer('xoxo-tt-'+r);
+    peer.on('open',()=>{
+      $('shareLink').value=location.origin+location.pathname+'?room='+r;
+      $('shareBox').classList.remove('hide');$('lobby').classList.add('hide');
+      setStatus('Waiting for your friend to join…');
+    });
+    peer.on('connection',c=>{if(conn){c.close();return;}hookConn(c);});
+    peer.on('error',e=>{setStatus('Error: '+e.type+' — refresh and try again');$('createBtn').disabled=false;});
+  };
+}
+$('copyBtn').onclick=()=>{$('shareLink').select();navigator.clipboard?.writeText($('shareLink').value);$('copyBtn').textContent='Copied!';};
+</script>
+</body>
+</html>
