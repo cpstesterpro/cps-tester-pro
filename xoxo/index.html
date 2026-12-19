@@ -2,154 +2,292 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0b1e">
 <title>XOXO Online</title>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:system-ui,-apple-system,sans-serif;background:#0f1020;color:#eee;min-height:100vh;display:flex;justify-content:center;padding:16px}
-  .app{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
-  h1{text-align:center;font-size:30px;letter-spacing:2px}
-  h1 .x{color:#ff4d6d}h1 .o{color:#4dd2ff}
-  .card{background:#1b1d36;border-radius:14px;padding:14px}
-  button{font:inherit;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:#5b5ff5;color:#fff;font-weight:600}
-  button:disabled{opacity:.4;cursor:default}
-  .status{text-align:center;font-size:18px;font-weight:600;min-height:24px}
-  .score{display:flex;justify-content:space-around;font-size:15px;opacity:.85}
-  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;aspect-ratio:1}
-  .cell{background:#262950;border-radius:12px;font-size:64px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:background .15s}
-  .cell:hover{background:#30346a}
-  .cell.X{color:#ff4d6d}.cell.O{color:#4dd2ff}
-  .cell.win{background:#3d7a3d}
-  .link{display:flex;gap:8px}
-  .link input{flex:1;min-width:0;background:#262950;border:0;color:#fff;border-radius:10px;padding:10px;font-size:13px}
-  .chat{display:flex;flex-direction:column;gap:8px}
-  .msgs{height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px}
-  .m{max-width:80%;padding:7px 11px;border-radius:12px;font-size:15px;word-wrap:break-word}
-  .m.me{align-self:flex-end;background:#5b5ff5}
-  .m.them{align-self:flex-start;background:#33365e}
-  .m.sys{align-self:center;background:none;opacity:.6;font-size:13px}
-  .send{display:flex;gap:8px}
-  .send input{flex:1;min-width:0;background:#262950;border:0;color:#fff;border-radius:10px;padding:10px;font-size:15px}
-  .hide{display:none}
-  .center{text-align:center}
-  .small{font-size:13px;opacity:.7;margin-top:6px}
+:root{--x:#ff3d71;--o:#00d4ff;--bg:#0a0b1e;--glass:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--txt:#f2f3ff;--dim:#9a9cc4}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Outfit,system-ui,sans-serif;background:var(--bg);color:var(--txt);overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.blob{position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(90px);opacity:.35;animation:float 18s ease-in-out infinite alternate}
+.blob.a{background:var(--x);top:-25vmax;left:-20vmax}
+.blob.b{background:var(--o);bottom:-25vmax;right:-20vmax;animation-delay:-9s}
+.blob.c{background:#7c4dff;top:40%;left:40%;width:40vmax;height:40vmax;opacity:.2;animation-duration:24s}
+@keyframes float{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+.grid-bg{position:fixed;inset:0;z-index:-1;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(circle at center,#000 10%,transparent 70%);opacity:.25}
+.app{max-width:460px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:16px;min-height:100%}
+header{display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:30px;font-weight:900;letter-spacing:1px}
+.logo .x{color:var(--x);text-shadow:0 0 18px var(--x)}.logo .o{color:var(--o);text-shadow:0 0 18px var(--o)}
+.conn{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--dim);background:var(--glass);border:1px solid var(--line);padding:6px 11px;border-radius:99px}
+.dot{width:8px;height:8px;border-radius:50%;background:#666}
+.dot.on{background:#2fe58b;box-shadow:0 0 10px #2fe58b}.dot.wait{background:#ffc53d;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.screen{display:none;flex-direction:column;gap:16px;animation:in .45s cubic-bezier(.2,.9,.3,1.2)}
+.screen.show{display:flex}
+@keyframes in{from{opacity:0;transform:translateY(16px) scale(.97)}}
+.hero{padding:28px 22px;text-align:center;display:flex;flex-direction:column;gap:16px}
+.hero h2{font-size:26px;font-weight:800}
+.hero p{color:var(--dim);font-size:15px}
+.mini{display:flex;justify-content:center;gap:10px;margin:4px 0}
+.mini span{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:26px;font-weight:900;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.mini .x{color:var(--x)}.mini .o{color:var(--o)}
+input.field{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:14px 16px;font:inherit;font-size:16px;outline:none;transition:.2s}
+input.field:focus{border-color:var(--o);box-shadow:0 0 0 4px rgba(0,212,255,.15)}
+.btn{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:16px;padding:16px;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--x),#7c4dff 55%,var(--o));background-size:200% 200%;animation:shine 5s ease infinite;box-shadow:0 10px 30px -8px rgba(124,77,255,.7);transition:transform .15s}
+.btn:active{transform:scale(.96)}.btn:disabled{opacity:.5}
+@keyframes shine{50%{background-position:100% 50%}}
+.btn.ghost{background:var(--glass);border:1px solid var(--line);box-shadow:none;animation:none;font-weight:600;font-size:15px;padding:12px 14px}
+.code{font-size:44px;font-weight:900;letter-spacing:10px;background:linear-gradient(90deg,var(--x),var(--o));-webkit-background-clip:text;background-clip:text;color:transparent}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.wa{background:#25d366!important;box-shadow:0 10px 30px -10px #25d366!important;animation:none!important}
+.spinner{width:42px;height:42px;margin:0 auto;border-radius:50%;border:4px solid var(--line);border-top-color:var(--o);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.players{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.pc{padding:12px;border-radius:18px;display:flex;align-items:center;gap:10px;transition:.35s;border:2px solid transparent}
+.pc .av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:22px;flex-shrink:0}
+.pc.X .av{background:rgba(255,61,113,.15);color:var(--x)}.pc.O .av{background:rgba(0,212,255,.15);color:var(--o)}
+.pc .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .sc{font-size:22px;font-weight:900;line-height:1}
+.pc .info{min-width:0}
+.pc.right{flex-direction:row-reverse;text-align:right}
+.pc.active.X{border-color:var(--x);box-shadow:0 0 24px -4px var(--x)}.pc.active.O{border-color:var(--o);box-shadow:0 0 24px -4px var(--o)}
+.vs{font-weight:900;color:var(--dim);font-size:13px;text-align:center}
+.vs b{display:block;font-size:18px;color:var(--txt)}
+.status{text-align:center;font-size:20px;font-weight:800;min-height:28px;transition:.3s}
+.status.win{color:#2fe58b;text-shadow:0 0 20px #2fe58b;animation:pop .5s}
+.status.lose{color:var(--x)}
+@keyframes pop{40%{transform:scale(1.25)}}
+.board-wrap{position:relative;padding:14px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;aspect-ratio:1}
+.cell{border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line);cursor:pointer;position:relative;transition:background .2s,transform .15s;display:grid;place-items:center}
+.cell.can:hover{background:rgba(255,255,255,.09)}
+.cell.can:active{transform:scale(.94)}
+.cell.can:hover::after{content:attr(data-ghost);font-size:56px;font-weight:900;opacity:.15}
+.cell svg{width:68%;height:68%;overflow:visible}
+.cell path,.cell circle{fill:none;stroke-width:14;stroke-linecap:round}
+.cell .xm path{stroke:var(--x);filter:drop-shadow(0 0 8px var(--x));stroke-dasharray:120;stroke-dashoffset:120;animation:draw .25s ease-out forwards}
+.cell .xm path:nth-child(2){animation-delay:.18s}
+.cell .om circle{stroke:var(--o);filter:drop-shadow(0 0 8px var(--o));stroke-dasharray:240;stroke-dashoffset:240;animation:draw .45s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.cell.dim{opacity:.3;transition:opacity .5s}
+.cell.wincell{animation:bounce .6s}
+@keyframes bounce{40%{transform:scale(1.12)}}
+.winline{position:absolute;inset:14px;pointer-events:none;width:calc(100% - 28px);height:calc(100% - 28px)}
+.winline line{stroke:#fff;stroke-width:9;stroke-linecap:round;filter:drop-shadow(0 0 12px #fff);stroke-dasharray:500;stroke-dashoffset:500;animation:draw .5s .2s ease-out forwards}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+.hidden{display:none!important}
+.chat{padding:12px;display:flex;flex-direction:column;gap:10px}
+.chat-h{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px;color:var(--dim);padding:0 4px}
+.typing{font-size:12px;color:var(--o);opacity:0;transition:.2s}.typing.on{opacity:1}
+.msgs{height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px;scroll-behavior:smooth}
+.m{max-width:78%;padding:9px 13px;border-radius:18px;font-size:15px;word-wrap:break-word;animation:in .3s}
+.m.me{align-self:flex-end;background:linear-gradient(135deg,#7c4dff,var(--o));border-bottom-right-radius:6px}
+.m.them{align-self:flex-start;background:rgba(255,255,255,.1);border-bottom-left-radius:6px}
+.m.sys{align-self:center;background:none;color:var(--dim);font-size:12px;padding:2px}
+.reacts{display:flex;gap:6px;justify-content:space-between}
+.reacts button{flex:1;font-size:20px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:6px 0;cursor:pointer;transition:transform .15s}
+.reacts button:active{transform:scale(1.3)}
+.send{display:flex;gap:8px}
+.send input{flex:1;min-width:0}
+.send .btn{padding:0 18px;font-size:15px}
+.float{position:fixed;font-size:44px;pointer-events:none;z-index:50;animation:rise 2s ease-out forwards}
+@keyframes rise{to{transform:translateY(-260px) scale(1.6) rotate(15deg);opacity:0}}
+.toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-120%);background:rgba(20,22,50,.9);border:1px solid var(--line);backdrop-filter:blur(12px);padding:12px 18px;border-radius:14px;font-weight:600;z-index:60;transition:transform .35s cubic-bezier(.2,.9,.3,1.3);white-space:nowrap}
+.toast.show{transform:translate(-50%,0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+.foot{text-align:center;color:var(--dim);font-size:12px;margin-top:auto}
 </style>
 </head>
 <body>
+<div class="bg"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div></div>
+<div class="grid-bg"></div>
+<canvas id="confetti"></canvas>
+<div class="toast" id="toast"></div>
+
 <div class="app">
-  <h1><span class="x">X</span>O<span class="o">X</span>O</h1>
+  <header>
+    <div class="logo"><span class="x">X</span>O<span class="o">X</span>O</div>
+    <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">Offline</span></div>
+  </header>
 
-  <div class="card center" id="lobby">
-    <button id="createBtn">Create game</button>
-    <div class="small">Then send the link to your friend</div>
-  </div>
+  <!-- HOME -->
+  <section class="screen" id="sHome">
+    <div class="glass hero">
+      <div class="mini"><span class="x">X</span><span class="o">O</span><span class="x">X</span></div>
+      <h2 id="homeTitle">Play with a friend online</h2>
+      <p id="homeSub">Create a game and send the link. No sign-up needed.</p>
+      <input class="field" id="nameIn" placeholder="Your name" maxlength="16">
+      <button class="btn" id="goBtn">Create game</button>
+    </div>
+  </section>
 
-  <div class="card hide" id="shareBox">
-    <div style="margin-bottom:8px">Send this link to your friend:</div>
-    <div class="link"><input id="shareLink" readonly><button id="copyBtn">Copy</button></div>
-  </div>
+  <!-- WAITING -->
+  <section class="screen" id="sWait">
+    <div class="glass hero">
+      <div class="spinner"></div>
+      <h2>Waiting for your friend</h2>
+      <p>Room code</p>
+      <div class="code" id="codeTxt">------</div>
+      <div class="row">
+        <button class="btn ghost" id="copyBtn">📋 Copy link</button>
+        <button class="btn wa" id="waBtn">WhatsApp</button>
+      </div>
+    </div>
+  </section>
 
-  <div class="status" id="status">Connecting…</div>
-  <div class="score hide" id="score"><span>You (<b id="meSym"></b>): <b id="sMe">0</b></span><span>Draws: <b id="sD">0</b></span><span>Friend: <b id="sThem">0</b></span></div>
+  <!-- GAME -->
+  <section class="screen" id="sGame">
+    <div class="players">
+      <div class="glass pc X" id="pX"><div class="av">X</div><div class="info"><div class="nm" id="nX">—</div><div class="sc" id="scX">0</div></div></div>
+      <div class="vs">VS<b id="draws">0</b>draws</div>
+      <div class="glass pc O right" id="pO"><div class="av">O</div><div class="info"><div class="nm" id="nO">—</div><div class="sc" id="scO">0</div></div></div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="glass board-wrap">
+      <div class="board" id="board"></div>
+      <svg class="winline" id="winline" viewBox="0 0 300 300"></svg>
+    </div>
+    <div class="actions hidden" id="actions"><button class="btn" id="againBtn">Rematch ↻</button></div>
+    <div class="glass chat">
+      <div class="chat-h"><span>💬 Chat</span><span class="typing" id="typing">typing…</span></div>
+      <div class="msgs" id="msgs"></div>
+      <div class="reacts" id="reacts"></div>
+      <div class="send"><input class="field" id="chatIn" placeholder="Message…" maxlength="300"><button class="btn" id="sendBtn">➤</button></div>
+    </div>
+  </section>
 
-  <div class="board hide" id="board"></div>
-  <button id="againBtn" class="hide">Play again</button>
-
-  <div class="card chat hide" id="chat">
-    <div class="msgs" id="msgs"></div>
-    <div class="send"><input id="chatIn" placeholder="Type a message…" maxlength="300"><button id="sendBtn">Send</button></div>
-  </div>
+  <div class="foot">Made with ❤️ by Ibrahim</div>
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-let peer, conn, me, board=Array(9).fill(''), turn='X', starter='X', over=false;
-let score={me:0,them:0,d:0};
-const params=new URLSearchParams(location.search);
-const room=params.get('room');
+const XSVG='<svg class="xm" viewBox="0 0 100 100"><path d="M15 15 L85 85"/><path d="M85 15 L15 85"/></svg>';
+const OSVG='<svg class="om" viewBox="0 0 100 100"><circle cx="50" cy="50" r="36"/></svg>';
+let peer,conn,me,board=Array(9).fill(''),turn='X',starter='X',over=false;
+let names={X:'Player X',O:'Player O'},score={X:0,O:0,d:0};
+const room=new URLSearchParams(location.search).get('room');
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+$('nameIn').value=store.get('xoxoName')||'';
 
-// build board
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id));}
+function conn_(state,txt){$('dot').className='dot '+state;$('connTxt').textContent=txt;}
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2200);}
+function buzz(ms){navigator.vibrate&&navigator.vibrate(ms);}
+
+// board
 for(let i=0;i<9;i++){const c=document.createElement('div');c.className='cell';c.onclick=()=>tryMove(i);$('board').appendChild(c);}
+const cells=[...$('board').children];
 
-function render(win){
-  [...$('board').children].forEach((c,i)=>{c.textContent=board[i];c.className='cell '+board[i]+(win&&win.includes(i)?' win':'');});
-}
-function setStatus(t){$('status').textContent=t;}
 function winner(){for(const l of LINES){const[a,b,c]=l;if(board[a]&&board[a]===board[b]&&board[a]===board[c])return l;}return null;}
-
-function updateTurn(){
+function render(){
+  const myTurn=!over&&turn===me&&conn;
+  cells.forEach((c,i)=>{
+    const want=board[i];
+    if(c.dataset.v!==want){c.dataset.v=want;c.innerHTML=want==='X'?XSVG:want==='O'?OSVG:'';}
+    c.classList.toggle('can',!!myTurn&&!want);
+    c.dataset.ghost=me||'';
+  });
+  $('pX').classList.toggle('active',!over&&turn==='X');
+  $('pO').classList.toggle('active',!over&&turn==='O');
+  $('nX').textContent=names.X+(me==='X'?' (you)':'');$('nO').textContent=names.O+(me==='O'?' (you)':'');
+  $('scX').textContent=score.X;$('scO').textContent=score.O;$('draws').textContent=score.d;
+}
+function setStatus(t,cls){const s=$('status');s.textContent=t;s.className='status '+(cls||'');}
+function check(){
   const w=winner();
-  if(w){over=true;const s=board[w[0]];if(s===me){score.me++;setStatus('🎉 You win!');}else{score.them++;setStatus('Friend wins!');}
-  }else if(board.every(x=>x)){over=true;score.d++;setStatus("It's a draw");}
-  else setStatus(turn===me?'Your turn ('+me+')':"Friend's turn…");
-  render(w);
-  if(over){$('againBtn').classList.remove('hide');$('sMe').textContent=score.me;$('sThem').textContent=score.them;$('sD').textContent=score.d;}
+  if(w){
+    over=true;const s=board[w[0]];score[s]++;
+    cells.forEach((c,i)=>{c.classList.toggle('dim',!w.includes(i));c.classList.toggle('wincell',w.includes(i));});
+    const p=i=>[50+(i%3)*100,50+Math.floor(i/3)*100];const[a,b]=[p(w[0]),p(w[2])];
+    const dx=(b[0]-a[0])*.18,dy=(b[1]-a[1])*.18;
+    $('winline').innerHTML=`<line x1="${a[0]-dx}" y1="${a[1]-dy}" x2="${b[0]+dx}" y2="${b[1]+dy}"/>`;
+    if(s===me){setStatus('🏆 You win!','win');confetti();buzz([60,40,120]);}else{setStatus(names[s]+' wins 😤','lose');buzz(200);}
+  }else if(board.every(x=>x)){over=true;score.d++;setStatus("🤝 It's a draw");}
+  else setStatus(turn===me?'Your turn':names[turn]+'’s turn…');
+  if(over)$('actions').classList.remove('hidden');
+  render();
 }
-function apply(i,sym){
-  if(over||board[i]||sym!==turn)return false;
-  board[i]=sym;turn=sym==='X'?'O':'X';updateTurn();return true;
-}
-function tryMove(i){
-  if(!conn||turn!==me)return;
-  if(apply(i,me))conn.send({t:'move',i});
-}
+function apply(i,sym){if(over||board[i]||sym!==turn)return false;board[i]=sym;turn=sym==='X'?'O':'X';check();return true;}
+function tryMove(i){if(!conn||turn!==me||over)return;if(apply(i,me)){conn.send({t:'move',i});buzz(15);}}
 function newRound(){
-  starter=starter==='X'?'O':'X';
-  board=Array(9).fill('');turn=starter;over=false;
-  $('againBtn').classList.add('hide');updateTurn();
+  starter=starter==='X'?'O':'X';board=Array(9).fill('');turn=starter;over=false;
+  cells.forEach(c=>c.classList.remove('dim','wincell'));$('winline').innerHTML='';
+  $('actions').classList.add('hidden');check();
 }
-$('againBtn').onclick=()=>{if(!conn)return;conn.send({t:'again'});newRound();};
+$('againBtn').onclick=()=>{if(!conn)return;conn.send({t:'again'});newRound();toast('New round — '+names[turn]+' starts');};
 
+// chat
 function addMsg(text,who){const d=document.createElement('div');d.className='m '+who;d.textContent=text;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;}
 function sendChat(){const v=$('chatIn').value.trim();if(!v||!conn)return;conn.send({t:'chat',v});addMsg(v,'me');$('chatIn').value='';}
 $('sendBtn').onclick=sendChat;
-$('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+let typT,lastTyp=0;
+$('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();else if(conn&&Date.now()-lastTyp>1500){lastTyp=Date.now();conn.send({t:'typing'});}});
+const EMO=['😂','🔥','😎','😭','👏','💀'];
+EMO.forEach(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>{if(!conn)return;conn.send({t:'react',e});floatEmoji(e);};$('reacts').appendChild(b);});
+function floatEmoji(e){const f=document.createElement('div');f.className='float';f.textContent=e;f.style.left=(20+Math.random()*60)+'vw';f.style.top='60vh';document.body.appendChild(f);setTimeout(()=>f.remove(),2000);}
 
+// confetti
+function confetti(){
+  const cv=$('confetti'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#ff3d71','#00d4ff','#7c4dff','#2fe58b','#ffc53d'];
+  const ps=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight/2,vx:(Math.random()-.5)*16,vy:Math.random()*-16-4,r:Math.random()*6+4,c:cols[Math.random()*5|0],a:Math.random()*6,s:Math.random()*.3-.15}));
+  let t=0;(function f(){x.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.a+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore();});if(++t<160)requestAnimationFrame(f);else x.clearRect(0,0,cv.width,cv.height);})();
+}
+
+// networking
+function myName(){const n=$('nameIn').value.trim().slice(0,16)||(me==='X'?'Player X':'Player O');store.set('xoxoName',$('nameIn').value.trim());return n;}
 function hookConn(c){
   conn=c;
   conn.on('open',()=>{
-    $('shareBox').classList.add('hide');$('lobby').classList.add('hide');
-    ['board','chat','score'].forEach(x=>$(x).classList.remove('hide'));
-    $('meSym').textContent=me;
-    addMsg('Friend connected — say hi!','sys');
-    updateTurn();
+    names[me]=myName();conn.send({t:'hello',name:names[me]});
+    conn_('on','Connected');show('sGame');addMsg('Connected — say hi 👋','sys');check();
   });
   conn.on('data',d=>{
     if(!d||typeof d!=='object')return;
-    if(d.t==='move'&&Number.isInteger(d.i)&&d.i>=0&&d.i<9)apply(d.i,me==='X'?'O':'X');
-    else if(d.t==='again'&&over)newRound();
-    else if(d.t==='chat'&&typeof d.v==='string')addMsg(d.v.slice(0,300),'them');
+    const opp=me==='X'?'O':'X';
+    if(d.t==='move'&&Number.isInteger(d.i)&&d.i>=0&&d.i<9){if(apply(d.i,opp))buzz(25);}
+    else if(d.t==='again'&&over){newRound();toast('Rematch! '+names[turn]+' starts');}
+    else if(d.t==='hello'&&typeof d.name==='string'){names[opp]=d.name.slice(0,16)||names[opp];toast(names[opp]+' joined 🎮');render();check();}
+    else if(d.t==='chat'&&typeof d.v==='string'){addMsg(d.v.slice(0,300),'them');$('typing').classList.remove('on');buzz(20);}
+    else if(d.t==='typing'){$('typing').textContent=names[opp]+' is typing…';$('typing').classList.add('on');clearTimeout(typT);typT=setTimeout(()=>$('typing').classList.remove('on'),2500);}
+    else if(d.t==='react'&&EMO.includes(d.e))floatEmoji(d.e);
   });
-  conn.on('close',()=>{setStatus('Friend left the game');addMsg('Friend disconnected','sys');conn=null;});
+  conn.on('close',()=>{conn_('','Disconnected');setStatus('Your friend left 😢');addMsg('Friend disconnected','sys');conn=null;render();});
 }
-
 const code=()=>Math.random().toString(36).slice(2,8);
-
+show('sHome');
 if(room){
-  // guest
-  $('lobby').classList.add('hide');me='O';
-  setStatus('Joining game…');
-  peer=new Peer();
-  peer.on('open',()=>hookConn(peer.connect('xoxo-tt-'+room,{reliable:true})));
-  peer.on('error',e=>setStatus(e.type==='peer-unavailable'?'Game not found — ask your friend for a new link':'Connection error: '+e.type));
+  $('homeTitle').textContent="You've been invited! 🎮";$('homeSub').textContent='Enter your name and jump in.';$('goBtn').textContent='Join game';
+  $('goBtn').onclick=()=>{
+    $('goBtn').disabled=true;$('goBtn').textContent='Joining…';me='O';conn_('wait','Connecting');
+    peer=new Peer();
+    peer.on('open',()=>hookConn(peer.connect('xoxo-tt-'+room,{reliable:true})));
+    peer.on('error',e=>{conn_('','Error');$('goBtn').disabled=false;$('goBtn').textContent='Try again';toast(e.type==='peer-unavailable'?'Game not found — ask for a new link':'Connection error');});
+  };
 }else{
-  setStatus('');
-  $('createBtn').onclick=()=>{
-    $('createBtn').disabled=true;setStatus('Creating game…');me='X';
-    const r=code();
-    peer=new Peer('xoxo-tt-'+r);
+  $('goBtn').onclick=()=>{
+    $('goBtn').disabled=true;$('goBtn').textContent='Creating…';me='X';conn_('wait','Connecting');
+    const r=code();peer=new Peer('xoxo-tt-'+r);
     peer.on('open',()=>{
-      $('shareLink').value=location.origin+location.pathname+'?room='+r;
-      $('shareBox').classList.remove('hide');$('lobby').classList.add('hide');
-      setStatus('Waiting for your friend to join…');
+      const link=location.origin+location.pathname+'?room='+r;
+      $('codeTxt').textContent=r.toUpperCase();conn_('wait','Waiting');show('sWait');
+      $('copyBtn').onclick=()=>{navigator.clipboard?.writeText(link);toast('Link copied ✅');};
+      $('waBtn').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('Play XOXO with me 🎮 '+link),'_blank');
     });
     peer.on('connection',c=>{if(conn){c.close();return;}hookConn(c);});
-    peer.on('error',e=>{setStatus('Error: '+e.type+' — refresh and try again');$('createBtn').disabled=false;});
+    peer.on('error',e=>{conn_('','Error');$('goBtn').disabled=false;$('goBtn').textContent='Create game';toast('Error: '+e.type);});
   };
 }
-$('copyBtn').onclick=()=>{$('shareLink').select();navigator.clipboard?.writeText($('shareLink').value);$('copyBtn').textContent='Copied!';};
+$('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('goBtn').click();});
 </script>
 </body>
 </html>
