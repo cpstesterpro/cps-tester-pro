@@ -102,6 +102,11 @@ input.field:focus{border-color:var(--o);box-shadow:0 0 0 4px rgba(0,212,255,.15)
 .toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-120%);background:rgba(20,22,50,.9);border:1px solid var(--line);backdrop-filter:blur(12px);padding:12px 18px;border-radius:14px;font-weight:600;z-index:60;transition:transform .35s cubic-bezier(.2,.9,.3,1.3);white-space:nowrap}
 .toast.show{transform:translate(-50%,0)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+.or{color:var(--dim);font-size:13px;display:flex;align-items:center;gap:10px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rooms button{font:inherit;font-weight:600;color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:11px 0;cursor:pointer;transition:.15s}
+.rooms button:hover{background:rgba(255,255,255,.1)}.rooms button:active{transform:scale(.95)}
 .foot{text-align:center;color:var(--dim);font-size:12px;margin-top:auto}
 </style>
 </head>
@@ -125,6 +130,9 @@ input.field:focus{border-color:var(--o);box-shadow:0 0 0 4px rgba(0,212,255,.15)
       <p id="homeSub">Create a game and send the link. No sign-up needed.</p>
       <input class="field" id="nameIn" placeholder="Your name" maxlength="16">
       <button class="btn" id="goBtn">Create game</button>
+      <div class="or">or join a room</div>
+      <div class="rooms" id="rooms"></div>
+      <div class="send"><input class="field" id="codeIn" placeholder="Room code" maxlength="12"><button class="btn ghost" id="joinBtn">Join</button></div>
     </div>
   </section>
 
@@ -265,6 +273,7 @@ function hookConn(c){
   conn.on('data',d=>{
     if(!d||typeof d!=='object')return;
     const opp=me==='X'?'O':'X';
+    if(d.t==='full'){conn=null;reset('That room is full — pick another');return;}
     if(d.t==='move'&&Number.isInteger(d.c)&&d.c>=0&&d.c<W){if(apply(d.c,opp))buzz(25);}
     else if(d.t==='again'&&over){newRound();toast('Rematch! '+names[turn]+' starts');}
     else if(d.t==='hello'&&typeof d.name==='string'){names[opp]=d.name.slice(0,16)||names[opp];toast(names[opp]+' joined 🎮');render();check();}
@@ -272,32 +281,45 @@ function hookConn(c){
     else if(d.t==='typing'){$('typing').textContent=names[opp]+' is typing…';$('typing').classList.add('on');clearTimeout(typT);typT=setTimeout(()=>$('typing').classList.remove('on'),2500);}
     else if(d.t==='react'&&EMO.includes(d.e))floatEmoji(d.e);
   });
-  conn.on('close',()=>{conn_('','Disconnected');setStatus('Your friend left 😢');addMsg('Friend disconnected','sys');conn=null;render();});
+  conn.on('close',()=>{if(conn!==c)return;conn_('','Disconnected');setStatus('Your friend left 😢');addMsg('Friend disconnected','sys');conn=null;render();});
 }
 const code=()=>Math.random().toString(36).slice(2,8);
-show('sHome');
-if(room){
-  $('homeTitle').textContent="You've been invited! 🎮";$('homeSub').textContent='Enter your name and jump in.';$('goBtn').textContent='Join game';
-  $('goBtn').onclick=()=>{
-    $('goBtn').disabled=true;$('goBtn').textContent='Joining…';me='O';conn_('wait','Connecting');
-    peer=new Peer();
-    peer.on('open',()=>hookConn(peer.connect('xoxo-tt-'+room,{reliable:true})));
-    peer.on('error',e=>{conn_('','Error');$('goBtn').disabled=false;$('goBtn').textContent='Try again';toast(e.type==='peer-unavailable'?'Game not found — ask for a new link':'Connection error');});
-  };
-}else{
-  $('goBtn').onclick=()=>{
-    $('goBtn').disabled=true;$('goBtn').textContent='Creating…';me='X';conn_('wait','Connecting');
-    const r=code();peer=new Peer('xoxo-tt-'+r);
-    peer.on('open',()=>{
-      const link=location.origin+location.pathname+'?room='+r;
-      $('codeTxt').textContent=r.toUpperCase();conn_('wait','Waiting');show('sWait');
-      $('copyBtn').onclick=()=>{navigator.clipboard?.writeText(link);toast('Link copied ✅');};
-      $('waBtn').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('Play 4 in a Row with me 🎮 '+link),'_blank');
-    });
-    peer.on('connection',c=>{if(conn){c.close();return;}hookConn(c);});
-    peer.on('error',e=>{conn_('','Error');$('goBtn').disabled=false;$('goBtn').textContent='Create game';toast('Error: '+e.type);});
-  };
+const clean=s=>String(s||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,12);
+function busy(on){['goBtn','joinBtn'].forEach(b=>$(b).disabled=on);$('rooms').querySelectorAll('button').forEach(b=>b.disabled=on);}
+function reset(msg){try{peer&&peer.destroy();}catch(e){}peer=null;conn=null;busy(false);conn_('','Offline');show('sHome');if(msg)toast(msg);}
+// Host a room. If the code is already taken, someone is hosting it, so join them instead.
+function hostRoom(r,fallbackJoin){
+  busy(true);me='X';conn_('wait','Connecting');
+  peer=new Peer('xoxo-tt-'+r);
+  peer.on('open',()=>{
+    const link=location.origin+location.pathname+'?room='+r;
+    $('codeTxt').textContent=r.toUpperCase();conn_('wait','Waiting');show('sWait');
+    $('copyBtn').onclick=()=>{navigator.clipboard?.writeText(link);toast('Link copied ✅');};
+    $('waBtn').onclick=()=>open('https://wa.me/?text='+encodeURIComponent('Play 4 in a Row with me 🎮 '+link),'_blank');
+  });
+  peer.on('connection',c=>{if(conn){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),400);});return;}hookConn(c);});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'&&fallbackJoin){try{peer.destroy();}catch(_){}joinRoom(r,false);}
+    else if(!conn)reset(e.type==='unavailable-id'?'That code is taken — try another':'Connection error');
+  });
 }
+// Join a room. If nobody is hosting it, host it yourself and wait.
+function joinRoom(r,fallbackHost){
+  busy(true);me='O';conn_('wait','Joining '+r.toUpperCase());
+  peer=new Peer();
+  peer.on('open',()=>hookConn(peer.connect('xoxo-tt-'+r,{reliable:true})));
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'&&fallbackHost){try{peer.destroy();}catch(_){}hostRoom(r,false);}
+    else if(!conn||!conn.open)reset('Connection error — try again');
+  });
+}
+// 6 public rooms: tap one to join whoever's there, or wait in it for someone
+for(let i=1;i<=6;i++){const b=document.createElement('button');b.textContent='Room '+i;b.onclick=()=>hostRoom('public-'+i,true);$('rooms').appendChild(b);}
+$('joinBtn').onclick=()=>{const r=clean($('codeIn').value);if(!r)return toast('Type a room code');joinRoom(r,true);};
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinBtn').click();});
+$('goBtn').onclick=()=>hostRoom(code(),false);
+show('sHome');
+if(room){$('homeTitle').textContent="You've been invited! 🎮";$('homeSub').textContent='Enter your name and jump in.';$('codeIn').value=clean(room);$('goBtn').textContent='Join game';$('goBtn').onclick=()=>joinRoom(clean(room),false);}
 $('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('goBtn').click();});
 </script>
 </body>
